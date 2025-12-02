@@ -1,0 +1,64 @@
+flowchart LR
+    subgraph DJCONTRIB["Django contrib"]
+        Admin(["admin"])
+        Auth(["auth"])
+        Sess(["sessions"])
+        CTypes(["contenttypes"])
+        Msg(["messages"])
+        Static(["staticfiles"])
+    end
+
+    subgraph EXT["3rd party"]
+        DRF(["rest_framework"])
+        JWT(["djoser"])
+    end
+
+    subgraph APP["APPS"]
+        Arev(["core"])
+        IMG(["Image"]) 
+    end
+
+    subgraph PROJET["AREV_CSBE"]
+        DJCONTRIB
+        EXT
+        APP
+    end
+
+    U(["Client web / API"]) -- HTTP --> DJ(["Django runserver"])
+    DJ --- DB[("MySQL")]
+    DJ --> PROJET
+    APP -. ORM .- DB
+
+    %% Styles de fond
+    style DJCONTRIB fill:#f9f9c0,stroke:#333,stroke-width:2px
+    style EXT fill:#c0e6f9,stroke:#333,stroke-width:2px
+    style APP fill:#c0f9d9,stroke:#333,stroke-width:2px      Msg["django.contrib.messages"]
+      Static["django.contrib.staticfiles"]
+      Postgres["django.contrib.postgres"]
+    end
+
+    %% Lib externes
+    subgraph EXT["Lib externes"]
+      Filt["django_filters"]
+      DRF["rest_framework"]
+      DRFJWT["rest_framework_simplejwt"]
+      Cors["corsheaders"]
+    end
+
+    %% Tes apps
+    subgraph APPS["Apps locales"]
+      SF["arev"]
+      Store["api"]
+      Tags["webapp"]
+    end
+  end
+
+  %% Connexion client -> Django -> projet
+  DJ --> PROJET
+
+  %% Base de données et médias
+  DB["Base de données (SQLite dev / PostgreSQL prod)"]
+  Media["Fichiers statiques et media locaux"]
+
+  DJ --> DB
+  DJ --> Media

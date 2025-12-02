@@ -1,0 +1,160 @@
+#version: "3.9"
+#
+#services:
+#  web:
+#    build:
+#      context: .
+#      dockerfile: Dockerfile
+#    image: csbe:latest
+#    env_file: .env
+#    command: /entrypoint.sh
+#    depends_on:
+#      - redis
+#    volumes:
+#      - static_volume:/vol/static
+#      - media_volume:/vol/media
+#    expose:
+#      - "8000"
+#    restart: unless-stopped
+#    # Permet d'appeler le host via host.docker.internal si besoin
+#    extra_hosts:
+#      - "host.docker.internal:host-gateway"
+#
+#  celery:
+#    image: csbe:latest
+#    env_file: .env
+#    command: celery -A Arev_CSBE worker -l INFO --concurrency=4
+#    depends_on:
+#      - redis
+#    volumes:
+#      - media_volume:/vol/media
+#      - static_volume:/vol/static
+#    restart: unless-stopped
+#    extra_hosts:
+#      - "host.docker.internal:host-gateway"
+#
+#  beat:
+#    image: csbe:latest
+#    env_file: .env
+#    command: celery -A Arev_CSBE beat -l INFO --pidfile=/tmp/celerybeat.pid
+#    depends_on:
+#      - redis
+#    volumes:
+#      - media_volume:/vol/media
+#      - static_volume:/vol/static
+#    restart: unless-stopped
+#    extra_hosts:
+#      - "host.docker.internal:host-gateway"
+#
+#  redis:
+#    image: redis:7-alpine
+#    command: [ "redis-server", "--save", "", "--appendonly", "no" ]
+#    healthcheck:
+#      test: [ "CMD", "redis-cli", "ping" ]
+#      interval: 5s
+#      timeout: 3s
+#      retries: 10
+#    restart: unless-stopped
+#
+#  nginx:
+#    image: nginx:1.27-alpine
+#    depends_on:
+#      - web
+#    volumes:
+#      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+#      - static_volume:/static
+#      - media_volume:/media
+#    ports:
+#      - "80:80" # mets un proxy TLS devant ou adapte pour 443
+#    restart: unless-stopped
+#
+#volumes:
+#  static_volume:
+#  media_volume:
+
+volumes:
+  dkim_keys:
+    external: true
+  CustServBD:
+    external: true
+  CSBE_log:
+    external: true
+
+networks:
+  arevnet:
+    external: true
+
+services:
+  smtp:
+    image: boky/postfix:latest
+    container_name: smtp-nullclient
+    env_file:
+      - .env
+    networks:
+      - arevnet
+    volumes:
+      - dkim_keys:/etc/opendkim/keys/arevagence
+    restart: unless-stopped
+
+  db:
+    image: mysql:latest
+    container_name: CustServBD-container
+    env_file:
+      - .env
+    networks:
+      - arevnet
+    volumes:
+      - CustServBD:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis-broker
+    networks:
+      - arevnet
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  app_be:
+    image: csbe:latest
+    container_name: CSBE
+    env_file:
+      - .env
+    networks:
+      arevnet:
+        ipv4_address: 172.30.0.6
+    ports:
+      - "5870:5870"
+    volumes:
+      - CSBE_log:/app/save
+    depends_on:
+      db:
+        condition: service_healthy
+      smtp:
+        condition: service_started
+    restart: unless-stopped
+
+  # Worker Celery pour exécuter les tâches
+  worker:
+    image: csbe:latest
+    container_name: csbe-worker
+    env_file:
+      - .env
+    networks:
+      - arevnet
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A Arev_CSBE worker -l info
+    restart: unless-stopped

@@ -1,0 +1,32 @@
+{"theme": 
+    {"tokens": 
+        {"colors": 
+            {"primary": 
+                {"50": {"value": "#FBE6E4"},
+                 "100": {"value": "#F8D2CE"}, 
+                 "200": {"value": "#F1A49C"}, 
+                 "300": {"value": "#EA7367"}, 
+                 "400": {"value": "#E34635"}, 
+                 "500": {"value": "#C52B1B"}, 
+                 "600": {"value": "#9D2216"}, 
+                 "700": {"value": "#751910"}, 
+                 "800": {"value": "#51120B"}, 
+                 "900": {"value": "#280906"}, 
+                 "950": {"value": "#120402"}
+                 }
+            }
+        }, 
+    "recipes": 
+        {"input": 
+            {"base": 
+                {"borderRadius": "xl"}
+            }, 
+        "button": 
+            {"base": 
+                {"borderRadius": "xl"}
+            }
+        }
+    }, 
+"globalCss":
+    {"html": 
+        {"colorPalette": "primary"}}}
